@@ -25,6 +25,7 @@
 | **◎ Instagram** | **Reels**, vidéos, photos et **carrousels** (un fichier par élément) des posts publics, sans compte. |
 | **❚❚ Pause et reprise** | Pause, reprise ou annulation depuis la notification ou depuis l'app. Si l'app est tuée en plein téléchargement, il reprend où il en était : à l'octet près pour les fichiers, au dernier morceau complet pour les Spaces et lives. |
 | **≋ Débit maîtrisé** | Nombre de téléchargements simultanés (1 à 5) et vitesse max réglables. |
+| **≠ Pas de doublons** | Un post déjà dans la bibliothèque ou déjà en cours n'est pas retéléchargé, même partagé sous un autre lien. |
 | **▤ Bibliothèque** | Grille de tout ce qui a été téléchargé, filtres `vid · img · space · gif`, sélection multiple pour supprimer d'un coup. |
 | **⛶ Lecteur intégré** | Plein écran, double tap à gauche / au centre / à droite pour -10 s / pause / +10 s, swipe d'un média au suivant, scrub réactif. |
 | **▁▃▆ Visualiseur audio** | Pour les Spaces : des barres en temps réel, calculées sur le son réellement joué, sans permission micro. |

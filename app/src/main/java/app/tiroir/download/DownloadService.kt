@@ -79,7 +79,11 @@ class DownloadService : Service() {
                 // Nouveau partage, ACTION_RESTORE, ou redémarrage système (intent null).
                 val text = intent?.getStringExtra(EXTRA_TEXT)
                 if (!text.isNullOrBlank()) {
-                    store.add(DownloadJob(UUID.randomUUID().toString(), text, System.currentTimeMillis(), title = initialTitle(text)))
+                    // Même lien déjà en file, en cours ou en pause : on ne le relance pas.
+                    val url = Extractors.findUrl(text)
+                    val dup = url != null && store.all().any { Extractors.findUrl(it.text) == url }
+                    if (dup) toast("Déjà en cours de téléchargement")
+                    else store.add(DownloadJob(UUID.randomUUID().toString(), text, System.currentTimeMillis(), title = initialTitle(text)))
                 }
             }
         }
@@ -98,6 +102,10 @@ class DownloadService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun toast(msg: String) = mainHandler.post {
+        android.widget.Toast.makeText(applicationContext, msg, android.widget.Toast.LENGTH_SHORT).show()
+    }
 
     override fun onDestroy() {
         destroyed = true
@@ -238,6 +246,16 @@ class DownloadService : Service() {
                 info = Extractors.extract(url)
                 if (info.media.isEmpty()) throw ExtractionException("Aucun média dans ce post")
                 val who = info.authorName.ifBlank { "@" + info.authorHandle }
+                // Doublons : post déjà dans la bibliothèque, ou même post déjà pris par une autre tâche
+                // (lien sous une autre forme : t.co, /share/, paramètres…).
+                val have = (application as TiroirApp).history.forPost(info.platform, info.id)
+                val other = store.all().any { it.taskId != taskId && it.info?.let { o -> o.platform == info.platform && o.id == info.id } == true }
+                if (have.size >= info.media.size || other) {
+                    val msg = if (other) "Déjà en cours de téléchargement" else "Déjà dans ton tiroir"
+                    toast(msg)
+                    if (!other) notifier.done(title = "$msg · $who", text = describe(info.media), openMediaId = have.firstOrNull()?.id)
+                    return true
+                }
                 job = store.update(taskId) { it.copy(info = info, title = who, itemIndex = 0, savedIds = emptyList()).resetPart() } ?: return true
             }
             downloadAll(taskId, info)

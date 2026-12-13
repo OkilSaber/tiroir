@@ -23,6 +23,10 @@ class HistoryRepository(context: Context, private val storage: StorageManager) {
 
     fun find(id: String): DownloadedMedia? = state.value.firstOrNull { it.id == id }
 
+    /** Médias déjà enregistrés pour ce post (même plateforme, même identifiant). */
+    fun forPost(platform: app.tiroir.extract.Platform, postId: String): List<DownloadedMedia> =
+        state.value.filter { it.platform == platform && it.tweetId == postId && it.status == DownloadStatus.COMPLETED }
+
     suspend fun add(media: DownloadedMedia) = mutate { listOf(media) + it.filterNot { m -> m.id == media.id } }
 
     /** Supprime le fichier puis l'entrée. */
