@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1246 150" width="1246" height="150" font-family="'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace"><g transform="translate(0,0)"><rect width="196" height="150" fill="#050505" stroke="#3A362B" stroke-width="2"/>
+<text x="14" y="30" font-size="15" fill="#FFB000">~$ ls -t</text>
+<text x="14" y="62" font-size="22" font-weight="800" fill="#E8E2D0">Ambre</text>
+<rect x="14" y="82" width="168" height="10" fill="#3A362B"/><rect x="14" y="82" width="104" height="10" fill="#FFB000"/>
+<rect x="14" y="106" width="78" height="28" fill="#FFB000"/><text x="53" y="125" font-size="13" font-weight="700" text-anchor="middle" fill="#050505">[ dl ]</text>
+<rect x="100" y="106" width="82" height="28" fill="none" stroke="#3A362B" stroke-width="2"/><text x="141.0" y="125" font-size="13" text-anchor="middle" fill="#E8E2D0">[cfg]</text></g><g transform="translate(210,0)"><rect width="196" height="150" fill="#000000" stroke="#3D0A10" stroke-width="2"/>
+<text x="14" y="30" font-size="15" fill="#FF1E2D">~$ ls -t</text>
+<text x="14" y="62" font-size="22" font-weight="800" fill="#F2D6D6">Bloodmoon</text>
+<rect x="14" y="82" width="168" height="10" fill="#3D0A10"/><rect x="14" y="82" width="104" height="10" fill="#FF1E2D"/>
+<rect x="14" y="106" width="78" height="28" fill="#FF1E2D"/><text x="53" y="125" font-size="13" font-weight="700" text-anchor="middle" fill="#000000">[ dl ]</text>
+<rect x="100" y="106" width="82" height="28" fill="none" stroke="#3D0A10" stroke-width="2"/><text x="141.0" y="125" font-size="13" text-anchor="middle" fill="#F2D6D6">[cfg]</text></g><g transform="translate(420,0)"><rect width="196" height="150" fill="#020A04" stroke="#14361C" stroke-width="2"/>
+<text x="14" y="30" font-size="15" fill="#33FF66">~$ ls -t</text>
+<text x="14" y="62" font-size="22" font-weight="800" fill="#C8F5D0">Phosphore</text>
+<rect x="14" y="82" width="168" height="10" fill="#14361C"/><rect x="14" y="82" width="104" height="10" fill="#33FF66"/>
+<rect x="14" y="106" width="78" height="28" fill="#33FF66"/><text x="53" y="125" font-size="13" font-weight="700" text-anchor="middle" fill="#020A04">[ dl ]</text>
+<rect x="100" y="106" width="82" height="28" fill="none" stroke="#14361C" stroke-width="2"/><text x="141.0" y="125" font-size="13" text-anchor="middle" fill="#C8F5D0">[cfg]</text></g><g transform="translate(630,0)"><rect width="196" height="150" fill="#06101A" stroke="#1E3A52" stroke-width="2"/>
+<text x="14" y="30" font-size="15" fill="#6FD3FF">~$ ls -t</text>
+<text x="14" y="62" font-size="22" font-weight="800" fill="#DCEBF7">Glacier</text>
+<rect x="14" y="82" width="168" height="10" fill="#1E3A52"/><rect x="14" y="82" width="104" height="10" fill="#6FD3FF"/>
+<rect x="14" y="106" width="78" height="28" fill="#6FD3FF"/><text x="53" y="125" font-size="13" font-weight="700" text-anchor="middle" fill="#06101A">[ dl ]</text>
+<rect x="100" y="106" width="82" height="28" fill="none" stroke="#1E3A52" stroke-width="2"/><text x="141.0" y="125" font-size="13" text-anchor="middle" fill="#DCEBF7">[cfg]</text></g><g transform="translate(840,0)"><rect width="196" height="150" fill="#0D0221" stroke="#3A1466" stroke-width="2"/>
+<text x="14" y="30" font-size="15" fill="#FF3FD8">~$ ls -t</text>
+<text x="14" y="62" font-size="22" font-weight="800" fill="#F5E1FF">Synthwave</text>
+<rect x="14" y="82" width="168" height="10" fill="#3A1466"/><rect x="14" y="82" width="104" height="10" fill="#FF3FD8"/>
+<rect x="14" y="106" width="78" height="28" fill="#FF3FD8"/><text x="53" y="125" font-size="13" font-weight="700" text-anchor="middle" fill="#0D0221">[ dl ]</text>
+<rect x="100" y="106" width="82" height="28" fill="none" stroke="#3A1466" stroke-width="2"/><text x="141.0" y="125" font-size="13" text-anchor="middle" fill="#F5E1FF">[cfg]</text></g><g transform="translate(1050,0)"><rect width="196" height="150" fill="#F3EFE6" stroke="#CFC8B8" stroke-width="2"/>
+<text x="14" y="30" font-size="15" fill="#B83A0A">~$ ls -t</text>
+<text x="14" y="62" font-size="22" font-weight="800" fill="#1A1814">Papier</text>
+<rect x="14" y="82" width="168" height="10" fill="#CFC8B8"/><rect x="14" y="82" width="104" height="10" fill="#B83A0A"/>
+<rect x="14" y="106" width="78" height="28" fill="#B83A0A"/><text x="53" y="125" font-size="13" font-weight="700" text-anchor="middle" fill="#F3EFE6">[ dl ]</text>
+<rect x="100" y="106" width="82" height="28" fill="none" stroke="#CFC8B8" stroke-width="2"/><text x="141.0" y="125" font-size="13" text-anchor="middle" fill="#1A1814">[cfg]</text></g></svg>
