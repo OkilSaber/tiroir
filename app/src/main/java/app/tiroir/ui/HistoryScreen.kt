@@ -109,6 +109,9 @@ fun clock(ms: Long): String {
     return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, sec) else String.format(Locale.US, "%d:%02d", m, sec)
 }
 
+/** Étiquette de tuile : badge de plateforme discret + format (ex. « IG MP4 », « X JPG ×3 »). */
+fun tileTag(m: DownloadedMedia, count: Int = 1): String = "${m.platform.badge} ${formatTag(m, count)}"
+
 fun formatTag(m: DownloadedMedia, count: Int = 1): String = when (m.type) {
     MediaType.AUDIO_SPACE -> "SPACE"
     MediaType.GIF -> "GIF"
@@ -501,7 +504,7 @@ private fun Tile(c: Cell, selecting: Boolean, selected: Boolean, onTap: () -> Un
             }
         }
         Mono(
-            formatTag(m, c.count), Modifier.align(Alignment.TopStart).background(t.bg).padding(horizontal = 6.dp, vertical = 3.dp),
+            tileTag(m, c.count), Modifier.align(Alignment.TopStart).background(t.bg).padding(horizontal = 6.dp, vertical = 3.dp),
             size = 10.sp, color = t.accent, weight = FontWeight.ExtraBold,
         )
         Row(
@@ -543,7 +546,7 @@ private fun EmptyState(filtered: Boolean, filter: MediaFilter, onReset: () -> Un
             Mono("aucun téléchargement", size = 15.sp, weight = FontWeight.SemiBold)
             Box(Modifier.height(10.dp))
             Mono(
-                "1. ouvre un post dans X\n2. partager → Tiroir\n3. le média arrive ici\n\nou colle un lien avec le bouton en bas.",
+                "1. ouvre un post dans X ou Instagram\n2. partager → Tiroir\n3. le média arrive ici\n\nou colle un lien avec le bouton en bas.",
                 size = 12.sp, color = t.muted, lineHeight = 18.sp,
             )
         }
@@ -557,10 +560,10 @@ private fun PasteDialog(onDismiss: () -> Unit, onSubmit: (String) -> Unit) {
     var link by remember {
         val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         val clip = runCatching { cm.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString() }.getOrNull().orEmpty()
-        mutableStateOf(if (clip.contains("x.com") || clip.contains("twitter.com")) clip.trim() else "")
+        mutableStateOf(if (app.tiroir.extract.Extractors.findUrl(clip) != null) clip.trim() else "")
     }
     TuiDialog(title = "coller un lien", onDismiss = onDismiss) {
-        Mono("lien d'un post ou d'un Space X", size = 12.sp, color = t.muted)
+        Mono("lien d'un post X (ou Space) ou d'un post Instagram", size = 12.sp, color = t.muted)
         BasicTextField(
             value = link, onValueChange = { link = it },
             textStyle = androidx.compose.ui.text.TextStyle(color = t.text, fontSize = 13.sp, fontFamily = Mono),

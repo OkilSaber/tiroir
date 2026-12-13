@@ -10,8 +10,8 @@ import android.widget.Toast
 import app.tiroir.download.DownloadService
 
 /**
- * Reçoit le partage depuis X : lance le service puis se ferme aussitôt.
- * Aucune UI, aucune animation, l'app X reste au premier plan.
+ * Reçoit le partage depuis X ou Instagram : lance le service puis se ferme aussitôt.
+ * Aucune UI, aucune animation, l'app d'origine reste au premier plan.
  */
 class ShareReceiverActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {

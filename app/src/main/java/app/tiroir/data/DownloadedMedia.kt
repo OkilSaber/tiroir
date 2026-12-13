@@ -1,6 +1,7 @@
 package app.tiroir.data
 
 import app.tiroir.extract.MediaType
+import app.tiroir.extract.Platform
 import org.json.JSONObject
 
 enum class DownloadStatus { COMPLETED, FAILED }
@@ -23,6 +24,8 @@ data class DownloadedMedia(
     val thumbnailUrl: String?,
     val createdAt: Long,
     val status: DownloadStatus = DownloadStatus.COMPLETED,
+    /** Plateforme d'origine ; absente des historiques antérieurs = X. */
+    val platform: Platform = Platform.X,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -42,6 +45,7 @@ data class DownloadedMedia(
         thumbnailUrl?.let { put("thumbnailUrl", it) }
         put("createdAt", createdAt)
         put("status", status.name)
+        put("platform", platform.name)
     }
 
     companion object {
@@ -64,6 +68,7 @@ data class DownloadedMedia(
             createdAt = o.optLong("createdAt"),
             status = runCatching { DownloadStatus.valueOf(o.getString("status")) }
                 .getOrDefault(DownloadStatus.COMPLETED),
+            platform = Platform.parse(if (o.has("platform")) o.optString("platform") else null),
         )
     }
 }

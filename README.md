@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="Tiroir : partage un post X, ses médias atterrissent dans l'app" width="100%">
+  <img src=".github/assets/banner.svg" alt="Tiroir : partage un post X ou Instagram, ses médias atterrissent dans l'app" width="100%">
 </p>
 
 <p align="center">
@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <b>Dans X, tu fais « Partager → Tiroir ». Tu ne quittes pas X.<br>
-  Les vidéos, photos, GIF, Spaces et lives se téléchargent en arrière-plan.</b>
+  <b>Dans X ou Instagram, tu fais « Partager → Tiroir ». Tu ne quittes pas l'app.<br>
+  Vidéos, photos, GIF, reels, carrousels, Spaces et lives se téléchargent en arrière-plan.</b>
 </p>
 
 ---
@@ -20,8 +20,9 @@
 
 |  |  |
 |---|---|
-| **⇣ Partage et c'est parti** | L'écran de partage se ferme aussitôt : un toast « Téléchargement lancé », et tu restes dans X. |
-| **▶ Tout type de média** | Vidéos (meilleure qualité dispo), photos en taille originale, GIF, **Spaces** (audio) et **rediffusions de lives vidéo**. |
+| **⇣ Partage et c'est parti** | L'écran de partage se ferme aussitôt : un toast « Téléchargement lancé », et tu restes dans X ou Instagram. |
+| **▶ X** | Vidéos (meilleure qualité dispo), photos en taille originale, GIF, **Spaces** (audio) et **rediffusions de lives vidéo**. |
+| **◎ Instagram** | **Reels**, vidéos, photos et **carrousels** (un fichier par élément) des posts publics, sans compte. |
 | **❚❚ Pause et reprise** | Pause, reprise ou annulation depuis la notification ou depuis l'app. Si l'app est tuée en plein téléchargement, il reprend où il en était : à l'octet près pour les fichiers, au dernier morceau complet pour les Spaces et lives. |
 | **≋ Débit maîtrisé** | Nombre de téléchargements simultanés (1 à 5) et vitesse max réglables. |
 | **▤ Bibliothèque** | Grille de tout ce qui a été téléchargé, filtres `vid · img · space · gif`, sélection multiple pour supprimer d'un coup. |
@@ -40,23 +41,26 @@
 2. Ouvre-le sur ton téléphone et autorise l'installation d'apps de cette source si Android le demande.
 3. Ouvre Tiroir une fois pour autoriser les notifications.
 
-Ensuite, dans X : **Partager → Tiroir**. Tu peux aussi coller un lien avec le bouton `[ coller un lien ]`.
+Ensuite, dans X ou Instagram : **Partager → Tiroir**. Tu peux aussi coller un lien avec le bouton `[ coller un lien ]`.
 
-> Liens reconnus : `x.com/…/status/…`, `twitter.com/…`, `t.co/…`, `x.com/i/spaces/…`, `x.com/i/broadcasts/…`, `periscope.tv/w/…`.
+> Liens reconnus :
+> - **X** : `x.com/…/status/…`, `twitter.com/…`, `t.co/…`, `x.com/i/spaces/…`, `x.com/i/broadcasts/…`, `periscope.tv/w/…`
+> - **Instagram** : `instagram.com/p/…`, `/reel/…`, `/reels/…`, `/tv/…`, `/share/…`, `instagr.am/…`
 
 ## ▸ Comment ça marche
 
 ```
- X ──partage──▶ ShareReceiverActivity ──▶ DownloadService ──▶ fichier partiel ──▶ ton dossier
+ X / IG ─partage─▶ ShareReceiverActivity ──▶ DownloadService ──▶ fichier partiel ──▶ ton dossier
                (invisible, se ferme      (premier plan,       (stockage privé,     (SAF ou
                 tout de suite)            file + pool)         reprise possible)    MediaStore)
 ```
 
 - **Posts** : API d'intégration publique de X (`cdn.syndication.twimg.com`), avec repli GraphQL et jeton invité.
+- **Instagram** : données du post intégrées à sa page publique, puis page d'intégration (`/embed/captioned/`) en repli, puis GraphQL web. Sans compte.
 - **Spaces et lives** : jeton invité → métadonnées (`AudioSpaceById`, `BroadcastQuery`) → `live_video_stream/status` → playlist HLS. Les segments sont téléchargés puis recollés (`.aac` pour les Spaces audio, `.ts` pour la vidéo).
 - **Reprise** : les tâches sont enregistrées dans `jobs.json`. Pour un fichier simple, la reprise passe par `Range` + `If-Range`. Pour du HLS, elle repart du dernier segment complet. Si un lien a expiré, le post est relu pour en obtenir un nouveau.
 
-> X change régulièrement ses API internes. Les valeurs qui peuvent casser sont regroupées en tête de [`TwitterExtractor.kt`](app/src/main/java/app/tiroir/extract/TwitterExtractor.kt), dans `object XApi` (identifiants de requêtes GraphQL, jeton public de l'app web).
+> X et Instagram changent régulièrement leurs API internes. Les valeurs qui peuvent casser sont regroupées en tête de [`TwitterExtractor.kt`](app/src/main/java/app/tiroir/extract/TwitterExtractor.kt) (`object XApi`) et de [`InstagramExtractor.kt`](app/src/main/java/app/tiroir/extract/InstagramExtractor.kt) (`object IgApi`).
 
 ## ▸ Compiler
 
@@ -83,7 +87,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ```
 app/src/main/java/app/tiroir/
-├── extract/    TwitterExtractor (posts, Spaces, lives), HlsDownloader
+├── extract/    TwitterExtractor (posts, Spaces, lives), InstagramExtractor, routeur, HlsDownloader
 ├── download/   DownloadService, MediaDownloader, JobStore, notifications, limiteur de débit
 ├── storage/    écriture vers SAF / MediaStore
 ├── data/       historique de la bibliothèque
@@ -96,8 +100,9 @@ app/src/main/java/app/tiroir/
 
 - Un live **encore en cours** n'est pas téléchargé : il faut attendre la fin, et que l'auteur ait activé la rediffusion.
 - Les longues rediffusions pèsent lourd : environ 1 Go par heure en 720p60, toujours dans la meilleure qualité.
-- Les posts protégés ou réservés aux comptes connectés ne sont pas accessibles : Tiroir n'utilise pas de compte X.
+- Les posts protégés ou réservés aux comptes connectés ne sont pas accessibles : Tiroir n'utilise aucun compte.
+- **Instagram** : sans compte, les vidéos avec son plafonnent souvent à 720p (le 1080p n'existe qu'avec la piste audio séparée). Trop de posts d'affilée et Instagram bloque quelques minutes. Stories, highlights et comptes privés ne sont pas pris en charge.
 
 ## ▸ Avertissement
 
-Projet personnel, sans lien avec X Corp. Ne télécharge que des contenus que tu as le droit de conserver, et respecte les droits de leurs auteurs.
+Projet personnel, sans lien avec X Corp. ni Meta. Ne télécharge que des contenus que tu as le droit de conserver, et respecte les droits de leurs auteurs.

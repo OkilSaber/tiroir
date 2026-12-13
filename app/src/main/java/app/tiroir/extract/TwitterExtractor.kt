@@ -154,20 +154,24 @@ object TwitterExtractor {
      * sous forme normalisée (https://x.com/...). Un lien t.co est renvoyé tel quel : il est
      * résolu (réseau) par [extract].
      */
-    fun findUrl(sharedText: String): String? {
-        var shortLink: String? = null
+    fun findUrl(sharedText: String): String? = findUrlAt(sharedText)?.second
+
+    /** Comme [findUrl], avec la position du lien dans le texte (pour départager plusieurs plateformes). */
+    internal fun findUrlAt(sharedText: String): Pair<Int, String>? {
+        var shortLink: Pair<Int, String>? = null
         for (m in LINK_RE.findAll(sharedText)) {
             val raw = m.value.trimEnd('.', ',', ';', ':', '!', '?', '…')
             when (val t = parseTarget(raw)) {
-                is Target.Tweet -> return normalize(t)
-                is Target.Space -> return normalize(t)
-                is Target.Broadcast -> return normalize(t)
-                is Target.Short -> if (shortLink == null) shortLink = normalize(t)
+                is Target.Tweet, is Target.Space, is Target.Broadcast -> return m.range.first to normalize(t)
+                is Target.Short -> if (shortLink == null) shortLink = m.range.first to normalize(t)
                 null -> Unit
             }
         }
         return shortLink
     }
+
+    /** Vrai si [url] est un lien t.co (à résoudre). */
+    internal fun isShortLink(url: String): Boolean = url.startsWith("https://t.co/")
 
     private fun normalize(t: Target): String = when (t) {
         is Target.Tweet -> if (t.user != null) "https://x.com/${t.user}/status/${t.id}" else "https://x.com/i/status/${t.id}"
@@ -210,7 +214,7 @@ object TwitterExtractor {
     suspend fun extract(url: String): TweetInfo = withContext(Dispatchers.IO) {
         try {
             var target = parseTarget(url.trim()) ?: findUrl(url)?.let { parseTarget(it) }
-                ?: throw ExtractionException("Lien non reconnu : partage un lien de post X/Twitter ou de Space.")
+                ?: throw ExtractionException("Lien non reconnu : partage un lien de post X (ou Space) ou de post Instagram.")
             if (target is Target.Short) {
                 val resolved = resolveShortLink(target.code)
                 target = parseTarget(resolved)

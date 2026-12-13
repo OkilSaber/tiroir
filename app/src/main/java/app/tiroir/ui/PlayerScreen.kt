@@ -105,6 +105,7 @@ import androidx.media3.exoplayer.SeekParameters
 import androidx.media3.ui.PlayerView
 import app.tiroir.data.DownloadedMedia
 import app.tiroir.extract.MediaType
+import app.tiroir.extract.Platform
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -682,7 +683,7 @@ fun PlayerScreen(
                         TuiButton("[…]", "Plus d'options", { menu = true })
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, containerColor = t.surface, shape = RectangleShape, border = androidx.compose.foundation.BorderStroke(1.dp, t.line)) {
                             DropdownMenuItem(
-                                text = { Mono("copier le lien du tweet", size = 13.sp) },
+                                text = { Mono(if (cur.platform == Platform.X) "copier le lien du tweet" else "copier le lien du post", size = 13.sp) },
                                 onClick = { copy(ctx, "lien", cur.sourceUrl); menu = false },
                             )
                             if (cur.text.isNotBlank()) DropdownMenuItem(
@@ -812,7 +813,11 @@ fun PlayerScreen(
 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         TuiButton("partager", "Partager ce média", { share(ctx, cur) }, Modifier.weight(1f).height(52.dp), size = 12.sp)
-                        TuiButton("ouvrir tweet", "Ouvrir le post dans l'app X", { openTweet(ctx, cur) }, Modifier.weight(1f).height(52.dp), size = 12.sp)
+                        TuiButton(
+                            if (cur.platform == Platform.X) "ouvrir tweet" else "ouvrir post",
+                            "Ouvrir le post dans l'app ${cur.platform.label}", { openPost(ctx, cur) },
+                            Modifier.weight(1f).height(52.dp), size = 12.sp,
+                        )
                         TuiButton("rm", "Supprimer ce média", { confirmDelete = true }, Modifier.weight(1f).height(52.dp), kind = BtnKind.Danger, size = 12.sp)
                     }
                 }
@@ -886,6 +891,7 @@ private fun SpaceControls(pb: Playback) {
 private fun headerInfo(m: DownloadedMedia): String {
     val ext = m.fileName.substringAfterLast('.', "").lowercase()
     return listOfNotNull(
+        m.platform.badge.lowercase(),
         ext.ifBlank { null },
         m.height?.takeIf { it > 0 && m.type != MediaType.AUDIO_SPACE }?.let { "${it}p" },
         compactSize(m.sizeBytes),
@@ -907,11 +913,11 @@ private fun share(ctx: Context, m: DownloadedMedia) {
     ctx.startActivity(Intent.createChooser(i, "Partager").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
-private fun openTweet(ctx: Context, m: DownloadedMedia) {
+private fun openPost(ctx: Context, m: DownloadedMedia) {
     if (m.sourceUrl.isBlank()) return
     val uri = m.sourceUrl.toUri()
-    // D'abord l'app X (même si les liens x.com ne lui sont pas associés), sinon le navigateur.
-    val inApp = Intent(Intent.ACTION_VIEW, uri).setPackage("com.twitter.android").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    // D'abord l'app de la plateforme (X ou Instagram, même si ses liens ne lui sont pas associés), sinon le navigateur.
+    val inApp = Intent(Intent.ACTION_VIEW, uri).setPackage(m.platform.appPackage).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val opened = runCatching { ctx.startActivity(inApp) }.isSuccess
     if (!opened) runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import app.tiroir.extract.MediaItem
 import app.tiroir.extract.MediaType
+import app.tiroir.extract.Platform
 import app.tiroir.extract.TweetInfo
 import org.json.JSONArray
 import org.json.JSONObject
@@ -119,6 +120,7 @@ internal fun TweetInfo.toJson(): JSONObject = JSONObject().apply {
     put("text", text)
     put("sourceUrl", sourceUrl)
     put("media", JSONArray().also { a -> media.forEach { a.put(it.toJson()) } })
+    put("platform", platform.name)
 }
 
 internal fun MediaItem.toJson(): JSONObject = JSONObject().apply {
@@ -155,6 +157,8 @@ internal fun tweetFromJson(o: JSONObject): TweetInfo = TweetInfo(
             )
         }
     } ?: emptyList(),
+    // Absent des jobs.json antérieurs : X.
+    platform = Platform.parse(if (o.has("platform")) o.optString("platform") else null),
 )
 
 /**

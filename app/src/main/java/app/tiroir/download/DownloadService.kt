@@ -12,7 +12,9 @@ import app.tiroir.data.DownloadedMedia
 import app.tiroir.extract.ExtractionException
 import app.tiroir.extract.MediaItem
 import app.tiroir.extract.TweetInfo
-import app.tiroir.extract.TwitterExtractor
+import app.tiroir.extract.Extractors
+import app.tiroir.extract.MediaType
+import app.tiroir.extract.Platform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -230,10 +232,11 @@ class DownloadService : Service() {
             var job = store.get(taskId) ?: return true
             var info = job.info
             if (info == null) {
-                val url = TwitterExtractor.findUrl(job.text) ?: throw ExtractionException("Aucun lien de tweet ou de Space trouvé dans le texte partagé")
+                val url = Extractors.findUrl(job.text)
+                    ?: throw ExtractionException("Aucun lien de post X (ou Space) ni de post Instagram trouvé dans le texte partagé")
                 publish(ActiveDownload(taskId = taskId, title = "Analyse du lien…"))
-                info = TwitterExtractor.extract(url)
-                if (info.media.isEmpty()) throw ExtractionException("Aucun média dans ce tweet")
+                info = Extractors.extract(url)
+                if (info.media.isEmpty()) throw ExtractionException("Aucun média dans ce post")
                 val who = info.authorName.ifBlank { "@" + info.authorHandle }
                 job = store.update(taskId) { it.copy(info = info, title = who, itemIndex = 0, savedIds = emptyList()).resetPart() } ?: return true
             }
@@ -309,9 +312,10 @@ class DownloadService : Service() {
                         // reprend au même point (même index de média ; HLS recalé par index de segment).
                         if (refreshed) throw ExtractionException(e.message ?: "Lien expiré")
                         refreshed = true
-                        val fresh = TwitterExtractor.extract(info.sourceUrl)
+                        // (URLs CDN Instagram signées, paramètre oe= : 403 une fois expirées.)
+                        val fresh = Extractors.extract(info.sourceUrl)
                         val newItem = fresh.media.getOrNull(idx)?.takeIf { it.type == item.type && it.isHls == item.isHls }
-                            ?: throw ExtractionException("Ce média n'est plus disponible sur X")
+                            ?: throw ExtractionException("Ce média n'est plus disponible sur ${info.platform.label}")
                         item = newItem
                         info = info.copy(media = info.media.toMutableList().also { it[idx] = newItem })
                         val updated = info
@@ -320,6 +324,9 @@ class DownloadService : Service() {
                 }
                 store.update(taskId) { it.copy(partDone = true) }
             }
+
+            // Dimensions/durée inconnues (versions vidéo Instagram sans métadonnées) : lues dans le fichier.
+            val probed = if (item.type == MediaType.VIDEO && (item.width == null || item.durationMs == null)) probeVideo(part) else null
 
             // Publication vers la destination finale (SAF / MediaStore).
             val mediaId = UUID.randomUUID().toString()
@@ -338,11 +345,12 @@ class DownloadService : Service() {
                 contentUri = result.uri.toString(),
                 mimeType = item.mimeType,
                 sizeBytes = result.sizeBytes,
-                durationMs = item.durationMs,
-                width = item.width,
-                height = item.height,
-                thumbnailUrl = item.thumbnailUrl ?: if (item.type == app.tiroir.extract.MediaType.PHOTO) item.url else null,
+                durationMs = item.durationMs ?: probed?.durationMs,
+                width = item.width ?: probed?.width,
+                height = item.height ?: probed?.height,
+                thumbnailUrl = thumbnailFor(info.platform, item, mediaId),
                 createdAt = System.currentTimeMillis(),
+                platform = info.platform,
             )
             repo.add(media)
             store.update(taskId) { it.copy(itemIndex = idx + 1, savedIds = it.savedIds + mediaId, finalizingId = null, finalizingUri = null).resetPart() }
@@ -357,7 +365,48 @@ class DownloadService : Service() {
         if (j.status == TaskStatus.RUNNING) notifier.update(a.taskId, notifier.progress(j.toActive()))
     }
 
-    private fun initialTitle(text: String) = TwitterExtractor.findUrl(text)
+    /**
+     * Vignette de la tuile. X : URL distante stable (pbs.twimg.com). Instagram : les URLs CDN
+     * expirent (oe=…) → photo = fichier local (null), vidéo = vignette copiée dans filesDir/thumbs.
+     */
+    private suspend fun thumbnailFor(platform: Platform, item: MediaItem, mediaId: String): String? {
+        if (platform != Platform.INSTAGRAM) {
+            return item.thumbnailUrl ?: if (item.type == MediaType.PHOTO) item.url else null
+        }
+        if (item.type == MediaType.PHOTO) return null
+        val url = item.thumbnailUrl ?: return null
+        return kotlinx.coroutines.withContext(Dispatchers.IO) {
+            runCatching {
+                val dir = java.io.File(filesDir, THUMBS_DIR).apply { mkdirs() }
+                val f = java.io.File(dir, "$mediaId.jpg")
+                val req = okhttp3.Request.Builder().url(url).build()
+                (application as TiroirApp).http.newCall(req).execute().use { r ->
+                    if (!r.isSuccessful) return@runCatching null
+                    r.body?.byteStream()?.use { input -> f.outputStream().use { input.copyTo(it) } } ?: return@runCatching null
+                }
+                android.net.Uri.fromFile(f).toString()
+            }.getOrNull()
+        }
+    }
+
+    private class Probe(val width: Int?, val height: Int?, val durationMs: Long?)
+
+    private fun probeVideo(f: java.io.File): Probe? = runCatching {
+        val r = android.media.MediaMetadataRetriever()
+        try {
+            r.setDataSource(f.absolutePath)
+            val rot = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            var w = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull()
+            var h = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull()
+            if (rot == 90 || rot == 270) { val t = w; w = h; h = t }
+            val d = r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
+            Probe(w, h, d)
+        } finally {
+            r.release()
+        }
+    }.getOrNull()
+
+    private fun initialTitle(text: String) = Extractors.findUrl(text)
         ?.substringAfter("://")?.removePrefix("www.")?.take(60) ?: "Lien partagé"
 
     private fun typeLabel(item: MediaItem) = when (item.type) {
@@ -378,6 +427,8 @@ class DownloadService : Service() {
         const val ACTION_RESUME = "app.tiroir.action.RESUME"
         const val ACTION_RESTORE = "app.tiroir.action.RESTORE"
         const val EXTRA_TASK_ID = "taskId"
+        /** Vignettes locales (vidéos Instagram), filesDir/thumbs/<mediaId>.jpg. */
+        const val THUMBS_DIR = "thumbs"
         private const val EXTRA_TEXT = "text"
 
         private fun send(context: Context, action: String, taskId: String?) {

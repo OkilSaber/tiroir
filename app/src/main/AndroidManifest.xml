@@ -25,7 +25,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Cible du partage depuis X : sans UI, lance le service et se ferme. -->
+        <!-- Cible du partage depuis X ou Instagram : sans UI, lance le service et se ferme. -->
         <activity
             android:name=".ui.ShareReceiverActivity"
             android:excludeFromRecents="true"

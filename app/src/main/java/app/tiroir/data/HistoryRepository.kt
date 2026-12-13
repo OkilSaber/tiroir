@@ -15,6 +15,7 @@ import java.io.File
 /** Historique persisté dans filesDir/history.json (le plus récent en premier). */
 class HistoryRepository(context: Context, private val storage: StorageManager) {
     private val file = File(context.filesDir, "history.json")
+    private val thumbsDir = File(context.filesDir, app.tiroir.download.DownloadService.THUMBS_DIR)
     private val mutex = Mutex()
     private val state = MutableStateFlow(load())
 
@@ -26,16 +27,24 @@ class HistoryRepository(context: Context, private val storage: StorageManager) {
 
     /** Supprime le fichier puis l'entrée. */
     suspend fun delete(media: DownloadedMedia) {
-        withContext(Dispatchers.IO) { storage.delete(media.contentUri) }
+        withContext(Dispatchers.IO) { storage.delete(media.contentUri); deleteLocalThumb(media) }
         mutate { list -> list.filterNot { it.id == media.id } }
     }
 
     /** Suppression groupée : fichiers (un fichier absent n'empêche rien), puis une seule écriture de l'historique. */
     suspend fun deleteAll(medias: List<DownloadedMedia>) {
         if (medias.isEmpty()) return
-        withContext(Dispatchers.IO) { medias.forEach { storage.delete(it.contentUri) } }
+        withContext(Dispatchers.IO) { medias.forEach { storage.delete(it.contentUri); deleteLocalThumb(it) } }
         val ids = medias.mapTo(HashSet()) { it.id }
         mutate { list -> list.filterNot { it.id in ids } }
+    }
+
+    /** Vignette copiée localement (vidéos Instagram) : supprimée avec le média. */
+    private fun deleteLocalThumb(media: DownloadedMedia) {
+        val uri = media.thumbnailUrl ?: return
+        if (!uri.startsWith("file:")) return
+        val f = runCatching { File(java.net.URI(uri)) }.getOrNull() ?: return
+        if (f.parentFile?.canonicalPath == thumbsDir.canonicalPath) f.delete()
     }
 
     private suspend fun mutate(block: (List<DownloadedMedia>) -> List<DownloadedMedia>) {
