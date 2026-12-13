@@ -29,6 +29,7 @@
 | **⛶ Lecteur intégré** | Plein écran, double tap à gauche / au centre / à droite pour -10 s / pause / +10 s, swipe d'un média au suivant, scrub réactif. |
 | **▁▃▆ Visualiseur audio** | Pour les Spaces : des barres en temps réel, calculées sur le son réellement joué, sans permission micro. |
 | **◐ Thèmes** | Six thèmes prédéfinis, couleurs de fond et d'accent libres, thèmes perso enregistrables. |
+| **⧉ Tuile réglages rapides** | Télécharge le lien copié en un tap depuis le volet, pratique quand une app ne propose pas Tiroir dans son menu Partager. |
 | **⌂ Ton dossier** | Par défaut `Téléchargements/Tiroir`, ou n'importe quel dossier de ton choix. |
 
 <p align="center">
@@ -41,7 +42,9 @@
 2. Ouvre-le sur ton téléphone et autorise l'installation d'apps de cette source si Android le demande.
 3. Ouvre Tiroir une fois pour autoriser les notifications.
 
-Ensuite, dans X ou Instagram : **Partager → Tiroir**. Tu peux aussi coller un lien avec le bouton `[ coller un lien ]`.
+Ensuite, dans X ou Instagram : **Partager → Tiroir**.
+
+> **Instagram ne propose pas toujours Tiroir dans son menu Partager.** Ajoute la tuile **Tiroir** aux réglages rapides (`[cfg]` → `[ ajouter la tuile ]`), puis : **Copier le lien** dans Instagram → tire le volet → touche **Tiroir**. Le téléchargement part sans quitter l'app. Tu peux aussi coller un lien avec le bouton `[ coller un lien ]`.
 
 > Liens reconnus :
 > - **X** : `x.com/…/status/…`, `twitter.com/…`, `t.co/…`, `x.com/i/spaces/…`, `x.com/i/broadcasts/…`, `periscope.tv/w/…`

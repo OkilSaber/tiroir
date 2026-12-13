@@ -67,6 +67,21 @@ fun SettingsScreen(
             if (customFolder) TuiButton("[ défaut ]", "Revenir au dossier par défaut", onResetFolder)
         }
 
+        SectionRule("raccourci")
+        Mono(
+            "Instagram n'affiche pas Tiroir dans son menu Partager. Copie le lien du post, tire le volet des réglages rapides et touche la tuile Tiroir : le téléchargement part sans quitter l'app.",
+            size = 12.sp, color = t.muted, lineHeight = 18.sp,
+        )
+        run {
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            TuiButton("[ ajouter la tuile ]", "Ajouter la tuile Tiroir aux réglages rapides", {
+                val asked = ClipboardTileService.requestAdd(ctx) { msg ->
+                    android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_SHORT).show()
+                }
+                if (!asked) android.widget.Toast.makeText(ctx, "Volet des réglages rapides → crayon → fais glisser Tiroir", android.widget.Toast.LENGTH_LONG).show()
+            }, kind = BtnKind.AccentOutline)
+        }
+
         SectionRule("apparence")
         Row(
             Modifier.fillMaxWidth().height(52.dp).background(t.surface).border(1.dp, t.line, RectangleShape)
